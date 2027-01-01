@@ -1,0 +1,15 @@
+# No [build-system]: a build backend would be an extra dependency (DECISION.md, section 5).
+# Run from this folder with: python -m plumb.server
+[project]
+name = "plumb"
+version = "0.1.0"
+description = "Read-only SQLite MCP server"
+requires-python = ">=3.11"
+dependencies = ["mcp>=1.30,<2"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "scripts"]
