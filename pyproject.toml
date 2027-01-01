@@ -8,8 +8,25 @@ requires-python = ">=3.11"
 dependencies = ["mcp>=1.30,<2"]
 
 [dependency-groups]
-dev = ["pytest"]
+dev = ["pytest", "pytest-cov"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = [".", "scripts"]
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+
+[tool.pyright]
+include = ["plumb", "scripts", "tests"]
+strict = ["plumb"]
+extraPaths = ["scripts"]
+pythonVersion = "3.11"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "RUF100", "UP"]

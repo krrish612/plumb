@@ -85,7 +85,7 @@ With an authorizer callback added, all three were denied and no file was created
 3. **Statement allowlist.** After leading comments and whitespace, the first keyword must be `SELECT`, `WITH` or `VALUES`. This gives clear errors. It is not the enforcement layer, because `WITH ... INSERT` passes it.
 4. **Authorizer, default deny.** On the query connection only select, read, recursive and function actions are allowed, and `load_extension` is refused. The one exception is `PRAGMA data_version` with no argument, a read-only counter that FTS5 full-text tables need. This blocks writes, `ATTACH`, `VACUUM`, `PRAGMA` and transactions.
 5. **One statement per call**, enforced by `sqlite3`'s `execute`.
-6. **Resource limits.** 5 s query deadline, 1 MB per value, about 1 MB per response, and incremental row fetching.
+6. **Resource limits.** 1 MB per value, about 1 MB per response, incremental row fetching, and a 5 s deadline. Each query runs in its own worker process, which ends itself at the deadline. SQLite's progress handler was tried first and is not enough: it is only checked between steps, and a single `instr`, `replace`, `LIKE` or `GLOB` call on large values ran far past the limit.
 7. **SHA-256 check.** The file is hashed in chunks before each operation, and a mismatch refuses the call.
 8. **Sidecar check.** A non-empty `-wal` or `-journal` file refuses the call. In the probe, a commit held in the WAL left the main file's hash unchanged, so the checksum alone would miss it.
 9. **No filesystem access through tools.** The path is fixed at startup.
@@ -104,6 +104,7 @@ Residual risks:
 - **Raw SQLite inside `server.py`.** One file fewer, but mixes transport with security logic, and the read-only rules could not be tested without MCP.
 - **Writable connection plus SQL filtering.** Simplest to open, but one parser mistake would become data loss.
 - **`mode=ro` and `query_only` without an authorizer.** Less code, but fails the three probes in section 3.
+- **Progress handler instead of a worker process.** About 0.2 s faster per query, but one function call could hang the server.
 - **Optional checksum.** Easier setup, but the server would silently run unverified.
 
 ## 5. Consequences and verification plan
@@ -116,13 +117,13 @@ Positive:
 Negative:
 
 - Any legitimate database change requires a new `PLUMB_DB_SHA256`, so this suits snapshots, not live databases.
-- Hashing costs a full file read per operation, which will be slow on very large files.
+- Hashing costs a full file read per operation, which will be slow on very large files. Each query also pays about 0.2 s to start its worker process.
 - `EXPLAIN` and `PRAGMA` are unavailable through `query_readonly`.
 - No `[build-system]` is declared, because a build backend would be an extra dependency. The server runs from the project root with `python -m plumb.server`.
 
-Packaging: `requires-python >= 3.11` (needed for `Connection.setlimit`), `mcp>=1.30,<2`, and `pytest` as a dev dependency. Async tests use `asyncio.run`, not `pytest-asyncio`.
+Packaging: `requires-python >= 3.11` (needed for `Connection.setlimit`), `mcp>=1.30,<2`, and `pytest` with `pytest-cov` as dev dependencies. Async tests use `asyncio.run`, not `pytest-asyncio`.
 
-Verification, run from the project root. All passed on 2027-01-01 (124 tests, smoke test exit 0):
+Verification, run from the project root and repeated in CI:
 
 - Phase 1: `python scripts/make_sample_db.py sample/sample.db` prints a SHA-256. A second run refuses to overwrite the file and exits non-zero.
 - Phase 2: `python -m pytest -q tests/test_source.py` fails before `source.py` exists and passes after.

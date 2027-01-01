@@ -12,6 +12,7 @@ from typing import Any
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from mcp.types import CallToolResult, TextContent, TextResourceContents
 from pydantic import AnyUrl
 
 ROOT = Path(__file__).parents[1]
@@ -24,6 +25,12 @@ def show(label: str, value: Any) -> None:
 def check(condition: bool, message: str) -> None:
     if not condition:
         sys.exit(f"SMOKE FAIL: {message}")
+
+
+def structured(result: CallToolResult, tool: str) -> dict[str, Any]:
+    if result.isError or result.structuredContent is None:
+        sys.exit(f"SMOKE FAIL: {tool} failed")
+    return result.structuredContent
 
 
 async def smoke(db: Path, checksum: str) -> None:
@@ -39,26 +46,24 @@ async def smoke(db: Path, checksum: str) -> None:
         show("tools", sorted(tool.name for tool in (await client.list_tools()).tools))
         show("resources", [str(r.uri) for r in (await client.list_resources()).resources])
 
-        tables = await client.call_tool("list_tables", {})
-        check(not tables.isError and bool(tables.structuredContent), "list_tables failed")
-        names = [table["name"] for table in tables.structuredContent["tables"]]
+        tables = structured(await client.call_tool("list_tables", {}), "list_tables")
+        names = [table["name"] for table in tables["tables"]]
         show("list_tables", names)
         check(bool(names), "the database has no tables")
 
         described = await client.call_tool("describe_table", {"table": names[0]})
-        check(not described.isError, "describe_table failed")
-        show("describe_table", described.structuredContent)
+        show("describe_table", structured(described, "describe_table"))
 
         quoted = names[0].replace('"', '""')
         queried = await client.call_tool("query_readonly", {"sql": f'SELECT * FROM "{quoted}"', "max_rows": 3})
-        check(not queried.isError, "query_readonly failed")
-        show("query_readonly", queried.structuredContent)
+        show("query_readonly", structured(queried, "query_readonly"))
 
         blocked = await client.call_tool("query_readonly", {"sql": f'DROP TABLE "{quoted}"'})
         check(blocked.isError is True, "DROP TABLE was not refused")
-        show("DROP TABLE refused", blocked.content[0].text)
+        show("DROP TABLE refused", [item.text for item in blocked.content if isinstance(item, TextContent)])
 
-        schema = json.loads((await client.read_resource(AnyUrl("sqlite://schema"))).contents[0].text)
+        contents = (await client.read_resource(AnyUrl("sqlite://schema"))).contents[0]
+        schema = json.loads(contents.text) if isinstance(contents, TextResourceContents) else {"tables": []}
         check([table["name"] for table in schema["tables"]] == names, "sqlite://schema does not match list_tables")
         show("sqlite://schema", {"sha256": schema["sha256"], "tables": len(schema["tables"])})
 

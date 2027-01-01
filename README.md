@@ -23,7 +23,30 @@ $env:PLUMB_DB_SHA256 = (Get-FileHash $env:PLUMB_DB -Algorithm SHA256).Hash
 python -m plumb.server
 ```
 
-The server speaks JSON-RPC over stdio, so it waits silently for a client. To register it with one, run the same command with the project root as the working directory and both variables set.
+The server speaks JSON-RPC over stdio, so it waits silently for a client.
+
+## Connect a client
+
+For Claude Code, save this as `.mcp.json` in the project where you want to use it. Other MCP clients that take an `mcpServers` block use the same entry.
+
+```json
+{
+  "mcpServers": {
+    "plumb": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["-m", "plumb.server"],
+      "env": {
+        "PYTHONPATH": "/path/to/plumb",
+        "PLUMB_DB": "/path/to/data.db",
+        "PLUMB_DB_SHA256": "<64 hex characters>"
+      }
+    }
+  }
+}
+```
+
+`PYTHONPATH` is the folder that contains this README. Use absolute paths, and on Windows write them with forward slashes. `command` must be a Python that has `mcp` installed.
 
 `sample/sample.db` is a small made-up library database. Build another copy with `python scripts/make_sample_db.py <new-file.db>`.
 
@@ -35,12 +58,25 @@ SQL from a model is untrusted input, so several layers each refuse writes:
 - **`PRAGMA query_only = ON`** on every connection.
 - **Authorizer, deny by default**: SQLite itself refuses anything that is not a read, including `ATTACH`, `VACUUM INTO` and attempts to turn `query_only` off.
 - **Required `PLUMB_DB_SHA256`**: the file is checked at startup and before every operation. A mismatch or a non-empty WAL file is refused.
-- **Limits**: 5 seconds per query, 1 MB per value and about 1 MB per response.
+- **Worker process**: each query runs in its own short-lived process, which is ended at the time limit even in the middle of a slow function call.
 
-Limitations:
+## Operations
 
-- It is meant for snapshots. Any change to the database needs a new checksum, and the file should not be written to while it is being served.
-- Every table in the file is readable.
+| Limit | Value |
+|---|---|
+| Query time | 5 seconds |
+| SQL length | 10,000 characters |
+| Rows | 100 by default, 1000 at most |
+| One value | 1 MB |
+| One response | about 1 MB of row data, then `truncated` is true |
+
+- **Serve snapshots, not live databases.** `immutable=1` means SQLite takes no locks and assumes the file will not change. A write during a read could give a wrong answer before the next call refuses the file.
+- **WAL databases must be checkpointed.** If a non-empty `-wal` file sits beside the database, every call is refused. Run `PRAGMA wal_checkpoint(TRUNCATE)` with a writable connection, close it, then compute the checksum.
+- **After any change to the file**, update `PLUMB_DB_SHA256` and restart the server.
+- **Cost per call**: the whole file is hashed each time, and each query also starts a Python process (about 0.2 seconds).
+- **Large sorts** can use temporary disk space until the query ends.
+- **Every table is readable.** Leave out anything the client should not see.
+- **Logs** go to stderr. Bad configuration exits with code 1 and a one-line reason.
 
 [DECISION.md](DECISION.md) has the full reasoning, including why `mode=ro` and `query_only` are not enough on their own.
 
@@ -50,6 +86,8 @@ Limitations:
 python -m pytest -q
 python scripts/smoke_stdio.py sample/sample.db
 ```
+
+CI runs both on Python 3.11, 3.12 and 3.13, on Linux and Windows, with a 95% coverage minimum. It also runs Ruff and Pyright.
 
 ## License
 
