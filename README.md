@@ -13,15 +13,18 @@ A read-only [MCP](https://modelcontextprotocol.io) server for one local SQLite f
 
 ## Run it
 
-Requires Python 3.11 or later (tested on 3.13). From the project root, in PowerShell:
+Requires Python 3.11 or later (tested on 3.11, 3.12 and 3.13). From the project root, in PowerShell:
 
 ```powershell
-python -m pip install "mcp>=1.30,<2" pytest
+python -m venv .venv
+.venv\Scripts\python -m pip install "mcp>=1.30,<2" pytest
 
 $env:PLUMB_DB = "sample/sample.db"
 $env:PLUMB_DB_SHA256 = (Get-FileHash $env:PLUMB_DB -Algorithm SHA256).Hash
-python -m plumb.server
+.venv\Scripts\python -m plumb.server
 ```
+
+On macOS and Linux, Python is `.venv/bin/python`.
 
 The server speaks JSON-RPC over stdio, so it waits silently for a client.
 
@@ -34,7 +37,7 @@ For Claude Code, save this as `.mcp.json` in the project where you want to use i
   "mcpServers": {
     "plumb": {
       "type": "stdio",
-      "command": "python",
+      "command": "/path/to/plumb/.venv/Scripts/python",
       "args": ["-m", "plumb.server"],
       "env": {
         "PYTHONPATH": "/path/to/plumb",
@@ -46,7 +49,7 @@ For Claude Code, save this as `.mcp.json` in the project where you want to use i
 }
 ```
 
-`PYTHONPATH` is the folder that contains this README. Use absolute paths, and on Windows write them with forward slashes. `command` must be a Python that has `mcp` installed.
+`PYTHONPATH` is the folder that contains this README. Use absolute paths, and on Windows write them with forward slashes. `command` is the Python in the virtual environment, `.venv/bin/python` on macOS and Linux.
 
 `sample/sample.db` is a small made-up library database. Build another copy with `python scripts/make_sample_db.py <new-file.db>`.
 
@@ -83,11 +86,11 @@ SQL from a model is untrusted input, so several layers each refuse writes:
 ## Verify
 
 ```powershell
-python -m pytest -q
-python scripts/smoke_stdio.py sample/sample.db
+.venv\Scripts\python -m pytest -q
+.venv\Scripts\python scripts/smoke_stdio.py sample/sample.db
 ```
 
-CI runs both on Python 3.11, 3.12 and 3.13, on Linux and Windows, with a 95% coverage minimum. It also runs Ruff and Pyright.
+CI runs both on Ubuntu with Python 3.11, 3.12 and 3.13.
 
 ## License
 

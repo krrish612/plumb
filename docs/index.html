@@ -214,8 +214,8 @@
       <li class="layer">
         <svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg>
         <h3>Time and size limits</h3>
-        <p class="quiet">5 seconds per query and about 1 MB per answer. The clock is checked between SQLite steps, so one slow function call on a very large value can run longer.</p>
-        <p class="status">Stopped at the next check</p>
+        <p class="quiet">5 seconds per query and about 1 MB per answer. Each query runs in its own process, which ends at the time limit.</p>
+        <p class="status">Long queries are stopped</p>
       </li>
     </ol>
   </div>
@@ -283,7 +283,7 @@ $env:PLUMB_DB_SHA256 = $hash.Hash
         <blockquote><p>“Read-only behavior is <mark>enforced by the engine</mark>, not by text matching alone.”</p></blockquote>
         <figcaption class="quiet">From <a href="https://github.com/krrish612/plumb/blob/main/DECISION.md">the plumb decision record</a></figcaption>
       </figure>
-      <p>124 tests pass on Python 3.11, 3.12 and 3.13. <a href="https://github.com/krrish612/plumb/actions">See the test runs on GitHub</a>.</p>
+      <p>263 tests pass on Python 3.11, 3.12 and 3.13. <a href="https://github.com/krrish612/plumb/actions">See the test runs on GitHub</a>.</p>
     </div>
     <table>
       <caption>Three statements tried against SQLite 3.49.1, first with <code translate="no">mode=ro</code> and <code translate="no">query_only</code>, then with the authorizer added.</caption>
