@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>plumb: a read-only SQLite server for MCP</title>
+  <meta name="description" content="plumb lets an MCP client explore and query one local SQLite file without being able to change it. Three tools, one resource, MIT licensed.">
+  <link rel="canonical" href="https://krrish612.github.io/plumb/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="plumb">
+  <meta property="og:title" content="plumb: a read-only SQLite server for MCP">
+  <meta property="og:description" content="Let an MCP client explore and query one local SQLite file without being able to change it.">
+  <meta property="og:url" content="https://krrish612.github.io/plumb/">
+  <meta property="og:image" content="https://krrish612.github.io/plumb/og.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The plumb name beside a pixel-art plumb bob, with the line: SQLite your agent can read, not write.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="plumb: a read-only SQLite server for MCP">
+  <meta name="twitter:description" content="Let an MCP client explore and query one local SQLite file without being able to change it.">
+  <meta name="twitter:image" content="https://krrish612.github.io/plumb/og.png">
+  <meta name="twitter:image:alt" content="The plumb name beside a pixel-art plumb bob, with the line: SQLite your agent can read, not write.">
+  <link rel="icon" type="image/png" href="icon.png">
+  <link rel="preload" href="fonts/jersey10.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" type="module"></script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-bob" viewBox="0 0 12 12"><path d="M5 0h2v1h-2zM5 1h2v1h-2zM5 2h2v1h-2zM4 3h4v1h-4zM3 4h6v1h-6zM2 5h8v1h-8zM2 6h8v1h-8zM2 7h8v1h-8zM3 8h6v1h-6zM4 9h4v1h-4zM5 10h2v1h-2zM5 11h2v1h-2z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 12 12"><path d="M5 0h2v1h-2zM5 1h2v1h-2zM5 2h2v1h-2zM5 3h2v1h-2zM5 4h2v1h-2zM1 5h2v1h-2zM5 5h2v1h-2zM9 5h2v1h-2zM1 6h3v1h-3zM5 6h2v1h-2zM8 6h3v1h-3zM2 7h8v1h-8zM3 8h6v1h-6zM4 9h4v1h-4zM5 10h2v1h-2z"/></symbol>
+  <symbol id="i-code" viewBox="0 0 12 12"><path d="M3 1h1v1h-1zM8 1h1v1h-1zM2 2h2v1h-2zM8 2h2v1h-2zM1 3h2v1h-2zM9 3h2v1h-2zM0 4h2v1h-2zM10 4h2v1h-2zM0 5h1v1h-1zM11 5h1v1h-1zM0 6h2v1h-2zM10 6h2v1h-2zM1 7h2v1h-2zM9 7h2v1h-2zM2 8h2v1h-2zM8 8h2v1h-2zM3 9h1v1h-1zM8 9h1v1h-1z"/></symbol>
+  <symbol id="i-query" viewBox="0 0 12 12"><path d="M1 1h1v1h-1zM1 2h2v1h-2zM2 3h2v1h-2zM3 4h2v1h-2zM4 5h2v1h-2zM4 6h2v1h-2zM3 7h2v1h-2zM2 8h2v1h-2zM1 9h2v1h-2zM6 9h5v1h-5zM1 10h1v1h-1zM6 10h5v1h-5z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 12 12"><path d="M1 1h2v1h-2zM4 1h7v1h-7zM1 2h2v1h-2zM4 2h7v1h-7zM1 5h2v1h-2zM4 5h7v1h-7zM1 6h2v1h-2zM4 6h7v1h-7zM1 9h2v1h-2zM4 9h7v1h-7zM1 10h2v1h-2zM4 10h7v1h-7z"/></symbol>
+  <symbol id="i-table" viewBox="0 0 12 12"><path d="M0 0h12v1h-12zM0 1h12v1h-12zM0 2h12v1h-12zM0 3h1v1h-1zM3 3h1v1h-1zM7 3h1v1h-1zM11 3h1v1h-1zM0 4h1v1h-1zM3 4h1v1h-1zM7 4h1v1h-1zM11 4h1v1h-1zM0 5h12v1h-12zM0 6h1v1h-1zM3 6h1v1h-1zM7 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM3 7h1v1h-1zM7 7h1v1h-1zM11 7h1v1h-1zM0 8h12v1h-12zM0 9h1v1h-1zM3 9h1v1h-1zM7 9h1v1h-1zM11 9h1v1h-1zM0 10h1v1h-1zM3 10h1v1h-1zM7 10h1v1h-1zM11 10h1v1h-1zM0 11h12v1h-12z"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 12 12"><path d="M1 0h7v1h-7zM1 1h1v1h-1zM7 1h2v1h-2zM1 2h1v1h-1zM7 2h3v1h-3zM1 3h1v1h-1zM7 3h4v1h-4zM1 4h1v1h-1zM10 4h1v1h-1zM1 5h1v1h-1zM3 5h6v1h-6zM10 5h1v1h-1zM1 6h1v1h-1zM10 6h1v1h-1zM1 7h1v1h-1zM3 7h6v1h-6zM10 7h1v1h-1zM1 8h1v1h-1zM10 8h1v1h-1zM1 9h1v1h-1zM3 9h4v1h-4zM10 9h1v1h-1zM1 10h1v1h-1zM10 10h1v1h-1zM1 11h10v1h-10z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 12 12"><path d="M10 2h2v1h-2zM9 3h3v1h-3zM8 4h3v1h-3zM0 5h2v1h-2zM7 5h3v1h-3zM0 6h3v1h-3zM6 6h3v1h-3zM1 7h3v1h-3zM5 7h3v1h-3zM2 8h5v1h-5zM3 9h3v1h-3zM4 10h1v1h-1z"/></symbol>
+  <symbol id="i-cross" viewBox="0 0 12 12"><path d="M1 1h2v1h-2zM9 1h2v1h-2zM1 2h3v1h-3zM8 2h3v1h-3zM2 3h3v1h-3zM7 3h3v1h-3zM3 4h6v1h-6zM4 5h4v1h-4zM4 6h4v1h-4zM3 7h6v1h-6zM2 8h3v1h-3zM7 8h3v1h-3zM1 9h3v1h-3zM8 9h3v1h-3zM1 10h2v1h-2zM9 10h2v1h-2z"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 12 12"><path d="M3 0h2v1h-2zM7 0h2v1h-2zM3 1h2v1h-2zM7 1h2v1h-2zM3 2h2v1h-2zM7 2h2v1h-2zM0 3h12v1h-12zM0 4h12v1h-12zM3 5h2v1h-2zM7 5h2v1h-2zM3 6h2v1h-2zM7 6h2v1h-2zM0 7h12v1h-12zM0 8h12v1h-12zM3 9h2v1h-2zM7 9h2v1h-2zM3 10h2v1h-2zM7 10h2v1h-2zM3 11h2v1h-2zM7 11h2v1h-2z"/></symbol>
+  <symbol id="i-pending" viewBox="0 0 12 12"><path d="M1 0h10v1h-10zM1 1h10v1h-10zM2 2h1v1h-1zM9 2h1v1h-1zM2 3h8v1h-8zM3 4h6v1h-6zM4 5h4v1h-4zM4 6h1v1h-1zM7 6h1v1h-1zM3 7h1v1h-1zM5 7h2v1h-2zM8 7h1v1h-1zM2 8h1v1h-1zM4 8h4v1h-4zM9 8h1v1h-1zM2 9h8v1h-8zM1 10h10v1h-10zM1 11h10v1h-10z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 12 12"><path d="M4 0h4v1h-4zM3 1h6v1h-6zM2 2h2v1h-2zM8 2h2v1h-2zM2 3h2v1h-2zM8 3h2v1h-2zM2 4h2v1h-2zM8 4h2v1h-2zM1 5h10v1h-10zM1 6h10v1h-10zM1 7h4v1h-4zM7 7h4v1h-4zM1 8h4v1h-4zM7 8h4v1h-4zM1 9h10v1h-10zM1 10h10v1h-10z"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 12 12"><path d="M0 0h12v1h-12zM0 1h12v1h-12zM1 2h2v1h-2zM9 2h2v1h-2zM2 3h2v1h-2zM8 3h2v1h-2zM3 4h2v1h-2zM7 4h2v1h-2zM4 5h4v1h-4zM4 6h1v1h-1zM7 6h1v1h-1zM4 7h1v1h-1zM7 7h1v1h-1zM4 8h1v1h-1zM7 8h1v1h-1zM4 9h1v1h-1zM6 9h2v1h-2zM4 10h3v1h-3zM4 11h2v1h-2z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 12 12"><path d="M5 0h2v1h-2zM1 1h10v1h-10zM1 2h10v1h-10zM1 3h3v1h-3zM8 3h3v1h-3zM1 4h3v1h-3zM8 4h3v1h-3zM1 5h3v1h-3zM8 5h3v1h-3zM1 6h3v1h-3zM8 6h3v1h-3zM1 7h4v1h-4zM7 7h4v1h-4zM2 8h8v1h-8zM3 9h6v1h-6zM4 10h4v1h-4zM5 11h2v1h-2z"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 12 12"><path d="M4 0h4v1h-4zM5 1h2v1h-2zM2 2h8v1h-8zM1 3h2v1h-2zM9 3h2v1h-2zM0 4h2v1h-2zM5 4h2v1h-2zM10 4h2v1h-2zM0 5h2v1h-2zM5 5h2v1h-2zM10 5h2v1h-2zM0 6h2v1h-2zM5 6h2v1h-2zM10 6h2v1h-2zM0 7h2v1h-2zM5 7h5v1h-5zM11 7h1v1h-1zM0 8h2v1h-2zM9 8h3v1h-3zM1 9h2v1h-2zM9 9h2v1h-2zM2 10h8v1h-8z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 12 12"><path d="M0 0h8v1h-8zM0 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM7 2h1v1h-1zM0 3h1v1h-1zM3 3h8v1h-8zM0 4h1v1h-1zM3 4h1v1h-1zM10 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM10 5h1v1h-1zM0 6h1v1h-1zM3 6h1v1h-1zM10 6h1v1h-1zM0 7h4v1h-4zM10 7h1v1h-1zM3 8h1v1h-1zM10 8h1v1h-1zM3 9h1v1h-1zM10 9h1v1h-1zM3 10h8v1h-8z"/></symbol>
+</svg>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <div class="wrap">
+    <a class="brand" href="#main" translate="no"><svg class="icon" aria-hidden="true"><use href="#i-bob"/></svg>plumb</a>
+    <nav aria-label="Page">
+      <a href="#security">Security</a>
+      <a href="#quickstart">Quickstart</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+<div class="hero">
+  <div class="wrap grid">
+    <div class="stack">
+      <h1>SQLite your agent can read, not write</h1>
+      <p class="lead">plumb is an MCP server for one local SQLite file. Your client can explore the schema and run queries. Writes are refused twice: by plumb’s own checks, and by the database engine.</p>
+      <div class="actions">
+        <a class="button button-strong" href="#quickstart"><span class="button-face"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>Open quickstart</span></a>
+        <a class="button" href="https://github.com/krrish612/plumb"><span class="button-face"><svg class="icon" aria-hidden="true"><use href="#i-code"/></svg>View on GitHub</span></a>
+      </div>
+    </div>
+
+    <section class="frame" aria-label="What a client sends and what plumb answers">
+      <div class="tabs" role="tablist" aria-label="Tools and resource">
+        <button class="tab" translate="no" type="button" role="tab" id="t-query" aria-controls="p-query"><svg class="icon" aria-hidden="true"><use href="#i-query"/></svg>query_readonly</button>
+        <button class="tab" translate="no" type="button" role="tab" id="t-list" aria-controls="p-list"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>list_tables</button>
+        <button class="tab" translate="no" type="button" role="tab" id="t-describe" aria-controls="p-describe"><svg class="icon" aria-hidden="true"><use href="#i-table"/></svg>describe_table</button>
+        <button class="tab" translate="no" type="button" role="tab" id="t-schema" aria-controls="p-schema"><svg class="icon" aria-hidden="true"><use href="#i-doc"/></svg>sqlite://schema</button>
+      </div>
+      <div class="panels">
+        <div class="panel" role="tabpanel" id="p-query" aria-labelledby="t-query" tabindex="0">
+          <pre><code translate="no">SELECT title, price FROM books LIMIT 3</code></pre>
+          <p class="status"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Answered</p>
+          <pre><code translate="no">[["Ficciones", 12.5], ["Solaris", 9.99], ["Cyberiada", null]]</code></pre>
+          <pre class="next"><code translate="no">UPDATE books SET title = 'x'</code></pre>
+          <p class="status"><svg class="icon" aria-hidden="true"><use href="#i-cross"/></svg>Refused</p>
+          <pre><code translate="no">Only a single SELECT, WITH or VALUES statement is allowed.</code></pre>
+        </div>
+        <div class="panel" role="tabpanel" id="p-list" aria-labelledby="t-list" tabindex="0">
+          <p>Every table and view in the sample library database.</p>
+          <p class="status"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Answered</p>
+          <pre><code translate="no">{"tables": [
+  {"name": "authors", "type": "table"},
+  {"name": "book_list", "type": "view"},
+  {"name": "books", "type": "table"},
+  {"name": "loans", "type": "table"}
+]}</code></pre>
+        </div>
+        <div class="panel" role="tabpanel" id="p-describe" aria-labelledby="t-describe" tabindex="0">
+          <p>One table’s columns and keys. Two of the five columns in <code translate="no">books</code>:</p>
+          <p class="status"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Answered</p>
+          <pre><code translate="no">{"name": "id", "type": "INTEGER",
+ "nullable": true, "default": null,
+ "primary_key": 1}
+{"name": "title", "type": "TEXT",
+ "nullable": false, "default": null,
+ "primary_key": 0}</code></pre>
+        </div>
+        <div class="panel" role="tabpanel" id="p-schema" aria-labelledby="t-schema" tabindex="0">
+          <p>The whole schema in one read, with the file’s SHA-256. It starts like this:</p>
+          <p class="status"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Answered</p>
+          <pre><code translate="no">{"sha256": "19def948fc15606172a8742518430732530a8f208ac85005edd5a65e65e53a31",
+ "tables": [{"name": "authors", "type": "table",</code></pre>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<section class="section dither exposes" aria-labelledby="exposes-title">
+  <div class="wrap grid">
+    <div class="stack">
+      <h2 id="exposes-title">Three tools and one resource</h2>
+      <p>That is the whole surface. No tool accepts a file path, so a client can only reach the database you chose at startup.</p>
+    </div>
+    <ul class="items">
+      <li class="item">
+        <svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>
+        <h3><code translate="no">list_tables</code> tool</h3>
+        <p class="quiet">Lists every table and view.</p>
+      </li>
+      <li class="item">
+        <svg class="icon" aria-hidden="true"><use href="#i-table"/></svg>
+        <h3><code translate="no">describe_table</code> tool</h3>
+        <p class="quiet">Shows the columns, primary key and foreign keys of one table or view.</p>
+      </li>
+      <li class="item">
+        <svg class="icon" aria-hidden="true"><use href="#i-query"/></svg>
+        <h3><code translate="no">query_readonly</code> tool</h3>
+        <p class="quiet">Runs one <code translate="no">SELECT</code>, <code translate="no">WITH</code> or <code translate="no">VALUES</code> statement. Returns 100 rows by default and 1,000 at most.</p>
+      </li>
+      <li class="item">
+        <svg class="icon" aria-hidden="true"><use href="#i-doc"/></svg>
+        <h3><code translate="no">sqlite://schema</code> resource</h3>
+        <p class="quiet">Gives the whole schema as JSON, plus the file’s SHA-256.</p>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<section class="section dither security" id="security" data-tone="dark" aria-labelledby="security-title">
+  <div class="wrap grid">
+    <div class="stack">
+      <h2 id="security-title">A write has to get past every layer</h2>
+      <p>The SQL comes from a model, so plumb treats it as untrusted. Each query passes these checks from top to bottom.</p>
+      <p class="quiet">Messages travel as UTF-8 JSON-RPC over stdio. Logs go to stderr, so they never mix with answers.</p>
+      <div class="plumb" aria-hidden="true">
+        <div class="nail"></div>
+        <div class="swing">
+          <div class="cord"></div>
+          <svg class="bob" viewBox="0 0 24 36"><path class="bob-line" d="M9 0h6v1h-6zM9 1h1v1h-1zM14 1h1v1h-1zM10 2h1v1h-1zM13 2h1v1h-1zM10 3h1v1h-1zM13 3h1v1h-1zM7 4h3v1h-3zM14 4h3v1h-3zM7 5h10v1h-10zM4 6h3v1h-3zM17 6h3v1h-3zM2 7h2v1h-2zM20 7h2v1h-2zM1 8h1v1h-1zM22 8h1v1h-1zM0 9h1v1h-1zM23 9h1v1h-1zM0 10h24v1h-24zM0 11h1v1h-1zM23 11h1v1h-1zM0 12h1v1h-1zM23 12h1v1h-1zM1 13h1v1h-1zM22 13h1v1h-1zM1 14h1v1h-1zM22 14h1v1h-1zM2 15h1v1h-1zM21 15h1v1h-1zM2 16h1v1h-1zM21 16h1v1h-1zM3 17h1v1h-1zM20 17h1v1h-1zM3 18h1v1h-1zM20 18h1v1h-1zM4 19h1v1h-1zM19 19h1v1h-1zM4 20h1v1h-1zM19 20h1v1h-1zM5 21h1v1h-1zM18 21h1v1h-1zM5 22h1v1h-1zM18 22h1v1h-1zM6 23h1v1h-1zM17 23h1v1h-1zM6 24h1v1h-1zM17 24h1v1h-1zM7 25h1v1h-1zM16 25h1v1h-1zM7 26h1v1h-1zM16 26h1v1h-1zM8 27h1v1h-1zM15 27h1v1h-1zM8 28h1v1h-1zM15 28h1v1h-1zM9 29h1v1h-1zM14 29h1v1h-1zM9 30h1v1h-1zM14 30h1v1h-1zM10 31h1v1h-1zM13 31h1v1h-1zM10 32h1v1h-1zM13 32h1v1h-1zM11 33h2v1h-2zM11 34h2v1h-2zM11 35h2v1h-2z"/><path class="bob-light" d="M10 1h2v1h-2zM13 1h1v1h-1zM11 2h2v1h-2zM11 3h1v1h-1zM10 4h3v1h-3zM7 6h6v1h-6zM14 6h1v1h-1zM4 7h8v1h-8zM13 7h1v1h-1zM15 7h1v1h-1zM2 8h11v1h-11zM14 8h1v1h-1zM16 8h1v1h-1zM1 9h11v1h-11zM13 9h1v1h-1zM15 9h1v1h-1zM17 9h1v1h-1zM1 11h11v1h-11zM13 11h1v1h-1zM15 11h1v1h-1zM17 11h1v1h-1zM1 12h12v1h-12zM14 12h1v1h-1zM16 12h1v1h-1zM2 13h10v1h-10zM13 13h1v1h-1zM15 13h1v1h-1zM2 14h11v1h-11zM14 14h1v1h-1zM16 14h1v1h-1zM3 15h9v1h-9zM13 15h1v1h-1zM15 15h1v1h-1zM3 16h10v1h-10zM14 16h1v1h-1zM16 16h1v1h-1zM4 17h8v1h-8zM13 17h1v1h-1zM15 17h1v1h-1zM4 18h9v1h-9zM14 18h1v1h-1zM5 19h7v1h-7zM13 19h1v1h-1zM15 19h1v1h-1zM5 20h8v1h-8zM14 20h1v1h-1zM6 21h6v1h-6zM13 21h1v1h-1zM15 21h1v1h-1zM6 22h7v1h-7zM14 22h1v1h-1zM7 23h5v1h-5zM13 23h1v1h-1zM7 24h6v1h-6zM14 24h1v1h-1zM8 25h4v1h-4zM13 25h1v1h-1zM8 26h5v1h-5zM14 26h1v1h-1zM9 27h3v1h-3zM13 27h1v1h-1zM9 28h4v1h-4zM10 29h2v1h-2zM13 29h1v1h-1zM10 30h3v1h-3zM11 31h1v1h-1zM11 32h2v1h-2z"/><path class="bob-dark" d="M12 1h1v1h-1zM12 3h1v1h-1zM13 4h1v1h-1zM13 6h1v1h-1zM15 6h2v1h-2zM12 7h1v1h-1zM14 7h1v1h-1zM16 7h4v1h-4zM13 8h1v1h-1zM15 8h1v1h-1zM17 8h5v1h-5zM12 9h1v1h-1zM14 9h1v1h-1zM16 9h1v1h-1zM18 9h5v1h-5zM12 11h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM18 11h5v1h-5zM13 12h1v1h-1zM15 12h1v1h-1zM17 12h6v1h-6zM12 13h1v1h-1zM14 13h1v1h-1zM16 13h6v1h-6zM13 14h1v1h-1zM15 14h1v1h-1zM17 14h5v1h-5zM12 15h1v1h-1zM14 15h1v1h-1zM16 15h5v1h-5zM13 16h1v1h-1zM15 16h1v1h-1zM17 16h4v1h-4zM12 17h1v1h-1zM14 17h1v1h-1zM16 17h4v1h-4zM13 18h1v1h-1zM15 18h5v1h-5zM12 19h1v1h-1zM14 19h1v1h-1zM16 19h3v1h-3zM13 20h1v1h-1zM15 20h4v1h-4zM12 21h1v1h-1zM14 21h1v1h-1zM16 21h2v1h-2zM13 22h1v1h-1zM15 22h3v1h-3zM12 23h1v1h-1zM14 23h3v1h-3zM13 24h1v1h-1zM15 24h2v1h-2zM12 25h1v1h-1zM14 25h2v1h-2zM13 26h1v1h-1zM15 26h1v1h-1zM12 27h1v1h-1zM14 27h1v1h-1zM13 28h2v1h-2zM12 29h1v1h-1zM13 30h1v1h-1zM12 31h1v1h-1z"/></svg>
+        </div>
+      </div>
+    </div>
+    <ol class="layers">
+      <li class="layer">
+        <svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg>
+        <h3>Statement check</h3>
+        <p class="quiet">One <code translate="no">SELECT</code>, <code translate="no">WITH</code> or <code translate="no">VALUES</code> statement per call.</p>
+        <p class="status">Anything else is refused</p>
+      </li>
+      <li class="layer">
+        <svg class="icon" aria-hidden="true"><use href="#i-pending"/></svg>
+        <h3>Pending changes</h3>
+        <p class="quiet">Looks for a non-empty <code translate="no">-wal</code> or <code translate="no">-journal</code> file beside the database.</p>
+        <p class="status">Pending changes are refused</p>
+      </li>
+      <li class="layer">
+        <svg class="icon" aria-hidden="true"><use href="#i-hash"/></svg>
+        <h3>File fingerprint</h3>
+        <p class="quiet"><code translate="no">PLUMB_DB_SHA256</code> is required, and checked at startup and before every operation.</p>
+        <p class="status">A changed file is refused</p>
+      </li>
+      <li class="layer">
+        <svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>
+        <h3>Read-only connection</h3>
+        <p class="quiet">Opened with <code translate="no">mode=ro</code> and <code translate="no">immutable=1</code>, then <code translate="no">PRAGMA query_only = ON</code>.</p>
+        <p class="status">Writing is switched off</p>
+      </li>
+      <li class="layer">
+        <svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>
+        <h3>Deny-by-default authorizer</h3>
+        <p class="quiet">SQLite asks plumb about every action. Writes, <code translate="no">ATTACH</code>, <code translate="no">VACUUM INTO</code> and <code translate="no">PRAGMA</code> changes get no.</p>
+        <p class="status">Only reads are allowed</p>
+      </li>
+      <li class="layer">
+        <svg class="icon" aria-hidden="true"><use href="#i-timer"/></svg>
+        <h3>Time and size limits</h3>
+        <p class="quiet">5 seconds per query and about 1 MB per answer. The clock is checked between SQLite steps, so one slow function call on a very large value can run longer.</p>
+        <p class="status">Stopped at the next check</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="section" id="quickstart" aria-labelledby="quickstart-title">
+  <div class="wrap">
+    <div class="stack intro">
+      <h2 id="quickstart-title">Quickstart</h2>
+      <p>You need Git and Python 3.11 or later. The commands use the sample database that comes with the repository.</p>
+    </div>
+    <div class="grid">
+      <div class="step">
+        <h3 class="step-title">1. Start the server</h3>
+        <div class="frame">
+          <div class="frame-bar">
+            <p>PowerShell</p>
+            <button class="button copy" type="button" data-copy="code-shell" aria-label="Copy PowerShell commands" hidden><span class="button-face"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-label>Copy</span></span></button>
+          </div>
+          <pre class="scroll" tabindex="0" role="region" aria-label="PowerShell commands"><code translate="no" id="code-shell">git clone https://github.com/krrish612/plumb
+cd plumb
+python -m venv .venv
+.venv\Scripts\python -m pip install "mcp&gt;=1.30,&lt;2"
+
+$env:PLUMB_DB = "sample/sample.db"
+$hash = Get-FileHash $env:PLUMB_DB
+$env:PLUMB_DB_SHA256 = $hash.Hash
+.venv\Scripts\python -m plumb.server</code></pre>
+        </div>
+        <p>The server prints nothing and waits for a client. Press <kbd>Ctrl+C</kbd> to stop it.</p>
+      </div>
+      <div class="step">
+        <h3 class="step-title">2. Connect your client</h3>
+        <div class="frame">
+          <div class="frame-bar">
+            <p>MCP config</p>
+            <button class="button copy" type="button" data-copy="code-config" aria-label="Copy MCP config" hidden><span class="button-face"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-label>Copy</span></span></button>
+          </div>
+          <pre class="scroll" tabindex="0" role="region" aria-label="MCP config in JSON"><code translate="no" id="code-config">{
+  "mcpServers": {
+    "plumb": {
+      "type": "stdio",
+      "command": "/path/to/plumb/.venv/Scripts/python",
+      "args": ["-m", "plumb.server"],
+      "env": {
+        "PYTHONPATH": "/path/to/plumb",
+        "PLUMB_DB": "/path/to/data.db",
+        "PLUMB_DB_SHA256": "&lt;64 hex characters&gt;"
+      }
+    }
+  }
+}</code></pre>
+        </div>
+        <p>Replace the paths and the SHA-256. On macOS and Linux, Python is in <code translate="no">.venv/bin</code>. When your database changes, update the SHA-256 too, or plumb refuses to open it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section engineering" aria-labelledby="note-title">
+  <div class="wrap grid">
+    <div class="stack">
+      <h2 id="note-title">Two <span class="keep">read-only</span> flags were not enough</h2>
+      <figure>
+        <blockquote><p>“Read-only behavior is <mark>enforced by the engine</mark>, not by text matching alone.”</p></blockquote>
+        <figcaption class="quiet">From <a href="https://github.com/krrish612/plumb/blob/main/DECISION.md">the plumb decision record</a></figcaption>
+      </figure>
+      <p>124 tests pass on Python 3.11, 3.12 and 3.13. <a href="https://github.com/krrish612/plumb/actions">See the test runs on GitHub</a>.</p>
+    </div>
+    <table>
+      <caption>Three statements tried against SQLite 3.49.1, first with <code translate="no">mode=ro</code> and <code translate="no">query_only</code>, then with the authorizer added.</caption>
+      <thead>
+        <tr><th scope="col">Statement</th><th scope="col">Two flags</th><th scope="col">With authorizer</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row"><code translate="no">PRAGMA query_only = OFF</code></th><td>Accepted</td><td>Denied</td></tr>
+        <tr><th scope="row"><code translate="no">ATTACH</code></th><td>Created a new empty file</td><td>Denied, no file</td></tr>
+        <tr><th scope="row"><code translate="no">VACUUM INTO</code></th><td>Failed, but left an empty file</td><td>Denied, no file</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+  <div class="wrap grid">
+    <p><a href="https://github.com/krrish612/plumb">krrish612/plumb</a></p>
+    <ul>
+      <li><a href="https://github.com/krrish612/plumb/blob/main/LICENSE">MIT License</a></li>
+      <li>Python 3.11–3.13</li>
+    </ul>
+  </div>
+</footer>
+<p class="sr-only" id="copy-status" role="status"></p>
+</body>
+</html>

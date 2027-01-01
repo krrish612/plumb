@@ -1,0 +1,176 @@
+/* plumb design tokens. Every color, size, space, border and shadow on the page comes from here. */
+
+@font-face {
+  font-family: "Jersey 10";
+  src: url("fonts/jersey10.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("fonts/atkinson-next.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono";
+  src: url("fonts/atkinson-mono.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Primitives: one hue, 178. Never used directly in site.css. */
+  --mint-25: oklch(0.98 0.01 178);
+  --mint-50: oklch(0.955 0.022 178);
+  --mint-100: oklch(0.915 0.045 178);
+  --mint-200: oklch(0.865 0.085 178);
+  --mint-300: oklch(0.8 0.12 178);
+  --mint-600: oklch(0.44 0.072 178);
+  --mint-700: oklch(0.345 0.056 178);
+  --mint-800: oklch(0.285 0.045 178);
+  --mint-900: oklch(0.225 0.034 178);
+
+  /* The pixel: every space and border is a multiple of it. */
+  --px: 0.25rem;
+  --outset: calc(var(--px) / 2);
+  --space-1: calc(var(--px) * 1);
+  --space-2: calc(var(--px) * 2);
+  --space-3: calc(var(--px) * 3);
+  --space-4: calc(var(--px) * 4);
+  --space-6: calc(var(--px) * 6);
+  --space-8: calc(var(--px) * 8);
+  --space-12: calc(var(--px) * 12);
+  --space-16: calc(var(--px) * 16);
+  --space-24: calc(var(--px) * 24);
+
+  /* Layout: two equal columns, shared by every section. */
+  --page-max: 70rem;
+  --page-gutter: var(--space-4);
+  --column-gap: var(--space-12);
+  --columns: minmax(0, 1fr);
+  --section-pad: var(--space-16);
+  --screen: 100svh;
+  --masthead: calc(var(--px) * 20);
+  --measure: 62ch;
+  --control-min: var(--space-12);
+  --copy-min: calc(var(--px) * 25);
+
+  /* Type. One Jersey 10 pixel is 75/1400 em, so sizes are whole multiples of
+     1400/75 px: at the default root size its pixels land on screen pixels. */
+  --font-display: "Jersey 10", "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+  --font-body: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --font-code: "Atkinson Hyperlegible Mono", ui-monospace, Consolas, monospace;
+  --glyph: calc(1rem * 7 / 6);
+  --text-hero: calc(var(--glyph) * 3);
+  --text-title: calc(var(--glyph) * 3);
+  --text-heading: calc(var(--glyph) * 2);
+  --text-quote: 1.5rem;
+  --text-lead: 1.125rem;
+  --text-body: 1rem;
+  --text-code: 0.875rem;
+  --leading-display: 0.8;
+  --leading-heading: 1;
+  --leading-quote: 1.4;
+  --leading-body: 1.55;
+  --weight-display: 400;
+  --weight-body: 400;
+  --weight-strong: 650;
+  --underline-offset: 0.2em;
+  --quote-hang: -0.45em;
+
+  /* Semantic color, light tone. */
+  --bg-page: var(--mint-25);
+  --bg-hero: var(--mint-200);
+  --bg-surface: var(--mint-25);
+  --bg-inset: var(--mint-50);
+  --bg-mark: var(--mint-200);
+  --text-primary: var(--mint-900);
+  --text-secondary: var(--mint-700);
+  --line: var(--mint-900);
+  --line-soft: var(--mint-100);
+  --focus-ring: var(--mint-900);
+  --button-face: var(--mint-25);
+  --button-text: var(--mint-900);
+  --button-line: var(--mint-900);
+  --button-depth: var(--mint-600);
+  --button-strong-face: var(--mint-800);
+  --button-strong-text: var(--mint-25);
+  --dither: var(--mint-100);
+  --art-light: var(--mint-300);
+  --art-dark: var(--mint-600);
+
+  /* Shadows are tinted with the page hue and have no blur. */
+  --shadow-color: var(--mint-600);
+  --shadow-frame: drop-shadow(var(--space-2) var(--space-2) 0 var(--shadow-color));
+
+  /* Hero ground: stops follow an ease curve, mixed in oklab. */
+  --gradient-hero: linear-gradient(
+    to bottom in oklab,
+    var(--mint-200) 0%,
+    color-mix(in oklab, var(--mint-200) 96%, var(--mint-100)) 19%,
+    color-mix(in oklab, var(--mint-200) 84%, var(--mint-100)) 34%,
+    color-mix(in oklab, var(--mint-200) 62%, var(--mint-100)) 50%,
+    color-mix(in oklab, var(--mint-200) 35%, var(--mint-100)) 65%,
+    color-mix(in oklab, var(--mint-200) 13%, var(--mint-100)) 81%,
+    var(--mint-100) 100%
+  );
+
+  /* Stepped corner, two pixels deep. */
+  --clip-step: polygon(
+    0 var(--space-2), var(--space-1) var(--space-2), var(--space-1) var(--space-1),
+    var(--space-2) var(--space-1), var(--space-2) 0,
+    calc(100% - var(--space-2)) 0, calc(100% - var(--space-2)) var(--space-1),
+    calc(100% - var(--space-1)) var(--space-1), calc(100% - var(--space-1)) var(--space-2), 100% var(--space-2),
+    100% calc(100% - var(--space-2)), calc(100% - var(--space-1)) calc(100% - var(--space-2)),
+    calc(100% - var(--space-1)) calc(100% - var(--space-1)), calc(100% - var(--space-2)) calc(100% - var(--space-1)),
+    calc(100% - var(--space-2)) 100%,
+    var(--space-2) 100%, var(--space-2) calc(100% - var(--space-1)),
+    var(--space-1) calc(100% - var(--space-1)), var(--space-1) calc(100% - var(--space-2)), 0 calc(100% - var(--space-2))
+  );
+
+  /* Icons are drawn on a 12 by 12 grid and shown at whole multiples of it. */
+  --icon: 1.5rem;
+  --bob: 6rem;
+  --plumb-min: 8rem;
+
+  /* Motion. */
+  --press: 120ms;
+  --enter: 300ms;
+  --swing: 2600ms;
+  --swing-angle: 7deg;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-swing: cubic-bezier(0.37, 0, 0.63, 1);
+}
+
+/* Dark tone: same roles, same hue. */
+[data-tone="dark"] {
+  --bg-page: var(--mint-900);
+  --bg-surface: var(--mint-800);
+  --bg-inset: var(--mint-700);
+  --text-primary: var(--mint-25);
+  --text-secondary: var(--mint-100);
+  --line: var(--mint-300);
+  --line-soft: var(--mint-700);
+  --focus-ring: var(--mint-200);
+  --dither: var(--mint-25);
+}
+
+@media (min-width: 40rem) {
+  :root {
+    --page-gutter: var(--space-8);
+    --text-hero: calc(var(--glyph) * 4);
+    --text-quote: 1.75rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --columns: minmax(0, 1fr) minmax(0, 1fr);
+    --column-gap: var(--space-16);
+    --section-pad: var(--space-24);
+    --text-hero: calc(var(--glyph) * 5);
+  }
+}
