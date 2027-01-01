@@ -307,7 +307,7 @@ th:last-child, td:last-child { padding-inline-end: 0; }
   .item > :not(.icon), .layer > :not(.icon) { grid-column: 1; }
   .button .icon { display: none; }
   .button-face { padding-inline: var(--space-2); }
-  .frame { padding: var(--space-3); }
+  .frame { padding: var(--space-2); }
   .tab { padding-inline: 0; }
   .keep { white-space: normal; }
   .toggle .button-face { min-inline-size: 0; }
@@ -348,7 +348,7 @@ th:last-child, td:last-child { padding-inline-end: 0; }
   position: absolute;
   inset-inline-end: calc(100% + var(--space-3));
   isolation: isolate;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-2);
   background: var(--bg-surface);
   color: var(--text-primary);
   box-shadow:
