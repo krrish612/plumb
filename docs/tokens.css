@@ -32,6 +32,7 @@
   --mint-700: oklch(0.345 0.056 178);
   --mint-800: oklch(0.285 0.045 178);
   --mint-900: oklch(0.225 0.034 178);
+  --mint-950: oklch(0.18 0.027 178);
 
   /* The pixel: every space and border is a multiple of it. */
   --px: 0.25rem;
@@ -57,6 +58,7 @@
   --measure: 62ch;
   --control-min: var(--space-12);
   --copy-min: calc(var(--px) * 25);
+  --toggle-min: calc(var(--px) * 27);
 
   /* Type. One Jersey 10 pixel is 75/1400 em, so sizes are whole multiples of
      1400/75 px: at the default root size its pixels land on screen pixels. */
@@ -84,6 +86,8 @@
   /* Semantic color, light tone. */
   --bg-page: var(--mint-25);
   --bg-hero: var(--mint-200);
+  --bg-hero-end: var(--mint-100);
+  --bg-footer: var(--mint-100);
   --bg-surface: var(--mint-25);
   --bg-inset: var(--mint-50);
   --bg-mark: var(--mint-200);
@@ -98,9 +102,11 @@
   --button-depth: var(--mint-600);
   --button-strong-face: var(--mint-800);
   --button-strong-text: var(--mint-25);
-  --dither: var(--mint-100);
+  --dither: var(--bg-hero-end);
   --art-light: var(--mint-300);
   --art-dark: var(--mint-600);
+  --pet-ink: var(--mint-900);
+  --pet-fill: var(--mint-300);
 
   /* Shadows are tinted with the page hue and have no blur. */
   --shadow-color: var(--mint-600);
@@ -109,13 +115,13 @@
   /* Hero ground: stops follow an ease curve, mixed in oklab. */
   --gradient-hero: linear-gradient(
     to bottom in oklab,
-    var(--mint-200) 0%,
-    color-mix(in oklab, var(--mint-200) 96%, var(--mint-100)) 19%,
-    color-mix(in oklab, var(--mint-200) 84%, var(--mint-100)) 34%,
-    color-mix(in oklab, var(--mint-200) 62%, var(--mint-100)) 50%,
-    color-mix(in oklab, var(--mint-200) 35%, var(--mint-100)) 65%,
-    color-mix(in oklab, var(--mint-200) 13%, var(--mint-100)) 81%,
-    var(--mint-100) 100%
+    var(--bg-hero) 0%,
+    color-mix(in oklab, var(--bg-hero) 96%, var(--bg-hero-end)) 19%,
+    color-mix(in oklab, var(--bg-hero) 84%, var(--bg-hero-end)) 34%,
+    color-mix(in oklab, var(--bg-hero) 62%, var(--bg-hero-end)) 50%,
+    color-mix(in oklab, var(--bg-hero) 35%, var(--bg-hero-end)) 65%,
+    color-mix(in oklab, var(--bg-hero) 13%, var(--bg-hero-end)) 81%,
+    var(--bg-hero-end) 100%
   );
 
   /* Stepped corner, two pixels deep. */
@@ -134,18 +140,45 @@
   /* Icons are drawn on a 12 by 12 grid and shown at whole multiples of it. */
   --icon: 1.5rem;
   --bob: 6rem;
+  --pet: 2rem;
   --plumb-min: 8rem;
 
   /* Motion. */
   --press: 120ms;
   --enter: 300ms;
+  --hop: 480ms;
+  --hop-angle: 8deg;
   --swing: 2600ms;
   --swing-angle: 7deg;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-swing: cubic-bezier(0.37, 0, 0.63, 1);
 }
 
-/* Dark tone: same roles, same hue. */
+/* Night theme: same roles, same hue. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-page: var(--mint-950);
+  --bg-hero: var(--mint-950);
+  --bg-hero-end: var(--mint-800);
+  --bg-footer: var(--mint-800);
+  --bg-surface: var(--mint-900);
+  --bg-inset: var(--mint-800);
+  --bg-mark: var(--mint-600);
+  --text-primary: var(--mint-25);
+  --text-secondary: var(--mint-100);
+  --line: var(--mint-300);
+  --line-soft: var(--mint-700);
+  --focus-ring: var(--mint-200);
+  --button-face: var(--mint-800);
+  --button-text: var(--mint-25);
+  --button-line: var(--mint-300);
+  --button-strong-face: var(--mint-200);
+  --button-strong-text: var(--mint-900);
+  --pet-ink: var(--mint-200);
+  --pet-fill: var(--mint-600);
+}
+
+/* Dark tone: the security section, in either theme. */
 [data-tone="dark"] {
   --bg-page: var(--mint-900);
   --bg-surface: var(--mint-800);
@@ -157,6 +190,7 @@
   --focus-ring: var(--mint-200);
   --dither: var(--mint-25);
 }
+[data-theme="dark"] [data-tone="dark"] { --dither: var(--mint-950); }
 
 @media (min-width: 40rem) {
   :root {

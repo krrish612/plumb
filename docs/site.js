@@ -32,6 +32,15 @@ tabs.forEach((tab, index) => {
 });
 selectTab(tabs[0]);
 
+// One live region for every message, so an old timer never clears a newer one.
+const voice = document.getElementById("copy-status");
+let quiet;
+function announce(text) {
+  clearTimeout(quiet);
+  voice.textContent = text;
+  quiet = setTimeout(() => { voice.textContent = ""; }, 2000);
+}
+
 // Copy buttons. If the clipboard is blocked, select the text so it can be copied by hand.
 for (const button of document.querySelectorAll("[data-copy]")) {
   const label = button.querySelector("[data-label]");
@@ -47,13 +56,49 @@ for (const button of document.querySelectorAll("[data-copy]")) {
       result = "Selected";
     }
     label.textContent = result;
-    document.getElementById("copy-status").textContent =
-      result === "Copied" ? "Copied to clipboard" : "Copying is blocked. The text is selected, so copy it with your keyboard.";
+    announce(result === "Copied" ? "Copied to clipboard" : "Copying is blocked. The text is selected, so copy it with your keyboard.");
     clearTimeout(timer);
     timer = setTimeout(() => {
       label.textContent = "Copy";
-      document.getElementById("copy-status").textContent = "";
     }, 2000);
+  });
+}
+
+// Day and night. The label names what the button does; the head script already set the theme.
+const toggle = document.getElementById("theme");
+
+function showTheme(theme) {
+  const next = theme === "dark" ? "Day" : "Night";
+  document.documentElement.dataset.theme = theme;
+  toggle.querySelector("[data-label]").textContent = next;
+  toggle.querySelector("use").setAttribute("href", next === "Day" ? "#i-sun" : "#i-moon");
+  toggle.setAttribute("aria-label", `${next} mode`);
+}
+showTheme(document.documentElement.dataset.theme);
+toggle.hidden = false;
+toggle.addEventListener("click", () => {
+  const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  showTheme(theme);
+  try {
+    localStorage.setItem("plumb-theme", theme);
+  } catch {
+    // Storage is blocked: the theme lasts until the page closes.
+  }
+});
+
+// Pixel animals hop and speak, one at a time.
+const critters = [...document.querySelectorAll(".critter")];
+let talk;
+for (const critter of critters) {
+  const animal = critter.querySelector(".animal");
+  animal.hidden = false;
+  animal.addEventListener("click", () => {
+    clearTimeout(talk);
+    for (const other of critters) other.classList.remove("is-talking");
+    void critter.offsetWidth; // Restart the hop on a repeated click.
+    critter.classList.add("is-talking");
+    announce(critter.querySelector(".bubble").textContent);
+    talk = setTimeout(() => critter.classList.remove("is-talking"), 2000);
   });
 }
 

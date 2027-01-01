@@ -24,6 +24,15 @@
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="preload" href="fonts/jersey10.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // Runs before first paint, so a saved night theme never flashes white.
+    (() => {
+      let theme;
+      try { theme = localStorage.getItem("plumb-theme"); } catch {}
+      if (theme !== "dark" && theme !== "light") theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="site.css">
   <script src="site.js" type="module"></script>
@@ -46,16 +55,21 @@
   <symbol id="i-shield" viewBox="0 0 12 12"><path d="M5 0h2v1h-2zM1 1h10v1h-10zM1 2h10v1h-10zM1 3h3v1h-3zM8 3h3v1h-3zM1 4h3v1h-3zM8 4h3v1h-3zM1 5h3v1h-3zM8 5h3v1h-3zM1 6h3v1h-3zM8 6h3v1h-3zM1 7h4v1h-4zM7 7h4v1h-4zM2 8h8v1h-8zM3 9h6v1h-6zM4 10h4v1h-4zM5 11h2v1h-2z"/></symbol>
   <symbol id="i-timer" viewBox="0 0 12 12"><path d="M4 0h4v1h-4zM5 1h2v1h-2zM2 2h8v1h-8zM1 3h2v1h-2zM9 3h2v1h-2zM0 4h2v1h-2zM5 4h2v1h-2zM10 4h2v1h-2zM0 5h2v1h-2zM5 5h2v1h-2zM10 5h2v1h-2zM0 6h2v1h-2zM5 6h2v1h-2zM10 6h2v1h-2zM0 7h2v1h-2zM5 7h5v1h-5zM11 7h1v1h-1zM0 8h2v1h-2zM9 8h3v1h-3zM1 9h2v1h-2zM9 9h2v1h-2zM2 10h8v1h-8z"/></symbol>
   <symbol id="i-copy" viewBox="0 0 12 12"><path d="M0 0h8v1h-8zM0 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM7 2h1v1h-1zM0 3h1v1h-1zM3 3h8v1h-8zM0 4h1v1h-1zM3 4h1v1h-1zM10 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM10 5h1v1h-1zM0 6h1v1h-1zM3 6h1v1h-1zM10 6h1v1h-1zM0 7h4v1h-4zM10 7h1v1h-1zM3 8h1v1h-1zM10 8h1v1h-1zM3 9h1v1h-1zM10 9h1v1h-1zM3 10h8v1h-8z"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 12 12"><path d="M4 0h4v1h-4zM2 1h4v1h-4zM1 2h4v1h-4zM1 3h3v1h-3zM0 4h4v1h-4zM0 5h4v1h-4zM0 6h4v1h-4zM0 7h5v1h-5zM10 7h1v1h-1zM1 8h5v1h-5zM8 8h3v1h-3zM1 9h10v1h-10zM2 10h8v1h-8zM4 11h4v1h-4z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 12 12"><path d="M5 0h2v1h-2zM1 1h1v1h-1zM5 1h2v1h-2zM10 1h1v1h-1zM2 2h1v1h-1zM9 2h1v1h-1zM4 3h4v1h-4zM3 4h6v1h-6zM0 5h2v1h-2zM3 5h6v1h-6zM10 5h2v1h-2zM0 6h2v1h-2zM3 6h6v1h-6zM10 6h2v1h-2zM3 7h6v1h-6zM4 8h4v1h-4zM2 9h1v1h-1zM9 9h1v1h-1zM1 10h1v1h-1zM5 10h2v1h-2zM10 10h1v1h-1zM5 11h2v1h-2z"/></symbol>
 </svg>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="masthead">
   <div class="wrap">
     <a class="brand" href="#main" translate="no"><svg class="icon" aria-hidden="true"><use href="#i-bob"/></svg>plumb</a>
-    <nav aria-label="Page">
-      <a href="#security">Security</a>
-      <a href="#quickstart">Quickstart</a>
-    </nav>
+    <div class="tools">
+      <nav aria-label="Page">
+        <a href="#security">Security</a>
+        <a class="wide" href="#quickstart">Quickstart</a>
+      </nav>
+      <button class="button toggle" type="button" id="theme" hidden><span class="button-face"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg><span data-label>Night</span></span></button>
+    </div>
   </div>
 </header>
 
@@ -71,6 +85,8 @@
       </div>
     </div>
 
+    <div class="preview">
+    <div class="critter on-frame"><button class="animal" type="button" aria-label="Pet the cat" hidden><svg class="pet" viewBox="0 0 16 16" aria-hidden="true"><path class="pet-fill" d="M3 1h1v1h-1zM10 1h1v1h-1zM3 2h2v1h-2zM9 2h2v1h-2zM3 3h8v1h-8zM3 4h1v1h-1zM5 4h4v1h-4zM10 4h1v1h-1zM3 5h1v1h-1zM5 5h4v1h-4zM10 5h1v1h-1zM3 6h3v1h-3zM8 6h3v1h-3zM14 6h1v1h-1zM4 7h6v1h-6zM14 7h1v1h-1zM14 8h1v1h-1zM4 9h6v1h-6zM14 9h1v1h-1zM3 10h8v1h-8zM13 10h2v1h-2zM3 11h11v1h-11zM3 12h2v1h-2zM6 12h2v1h-2zM9 12h4v1h-4zM3 13h2v1h-2zM6 13h2v1h-2zM9 13h3v1h-3zM3 14h2v1h-2zM6 14h2v1h-2zM9 14h2v1h-2z"/><path d="M3 0h1v1h-1zM10 0h1v1h-1zM2 1h1v1h-1zM4 1h1v1h-1zM9 1h1v1h-1zM11 1h1v1h-1zM2 2h1v1h-1zM5 2h4v1h-4zM11 2h1v1h-1zM2 3h1v1h-1zM11 3h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM14 5h1v1h-1zM2 6h1v1h-1zM6 6h2v1h-2zM11 6h1v1h-1zM13 6h1v1h-1zM15 6h1v1h-1zM3 7h1v1h-1zM10 7h1v1h-1zM13 7h1v1h-1zM15 7h1v1h-1zM4 8h6v1h-6zM13 8h1v1h-1zM15 8h1v1h-1zM3 9h1v1h-1zM10 9h1v1h-1zM13 9h1v1h-1zM15 9h1v1h-1zM2 10h1v1h-1zM11 10h2v1h-2zM15 10h1v1h-1zM2 11h1v1h-1zM14 11h1v1h-1zM2 12h1v1h-1zM5 12h1v1h-1zM8 12h1v1h-1zM13 12h1v1h-1zM2 13h1v1h-1zM5 13h1v1h-1zM8 13h1v1h-1zM12 13h1v1h-1zM2 14h1v1h-1zM5 14h1v1h-1zM8 14h1v1h-1zM11 14h1v1h-1zM2 15h10v1h-10z"/></svg></button><span class="bubble" aria-hidden="true">read-only!</span></div>
     <section class="frame" aria-label="What a client sends and what plumb answers">
       <div class="tabs" role="tablist" aria-label="Tools and resource">
         <button class="tab" translate="no" type="button" role="tab" id="t-query" aria-controls="p-query"><svg class="icon" aria-hidden="true"><use href="#i-query"/></svg>query_readonly</button>
@@ -115,6 +131,7 @@
         </div>
       </div>
     </section>
+    </div>
   </div>
 </div>
 
@@ -284,6 +301,10 @@ $env:PLUMB_DB_SHA256 = $hash.Hash
 </main>
 
 <footer class="footer">
+  <div class="wrap perch">
+    <div class="critter at-start"><button class="animal" type="button" aria-label="Pet the snail" hidden><svg class="pet" viewBox="0 0 16 16" aria-hidden="true"><path class="pet-fill" d="M6 5h5v1h-5zM5 6h7v1h-7zM5 7h2v1h-2zM10 7h2v1h-2zM5 8h1v1h-1zM7 8h3v1h-3zM11 8h1v1h-1zM1 9h3v1h-3zM5 9h1v1h-1zM7 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM5 10h1v1h-1zM7 10h2v1h-2zM11 10h1v1h-1zM1 11h3v1h-3zM5 11h2v1h-2zM8 11h4v1h-4zM1 12h4v1h-4zM6 12h5v1h-5zM2 13h4v1h-4zM11 13h2v1h-2zM3 14h11v1h-11z"/><path d="M6 4h5v1h-5zM1 5h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM11 5h1v1h-1zM1 6h1v1h-1zM3 6h2v1h-2zM12 6h1v1h-1zM1 7h1v1h-1zM3 7h2v1h-2zM7 7h3v1h-3zM12 7h1v1h-1zM1 8h4v1h-4zM6 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM0 9h1v1h-1zM4 9h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM0 10h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM6 10h1v1h-1zM9 10h2v1h-2zM12 10h1v1h-1zM0 11h1v1h-1zM4 11h1v1h-1zM7 11h1v1h-1zM12 11h1v1h-1zM0 12h1v1h-1zM5 12h1v1h-1zM11 12h2v1h-2zM1 13h1v1h-1zM6 13h5v1h-5zM13 13h1v1h-1zM2 14h1v1h-1zM14 14h1v1h-1zM3 15h12v1h-12z"/></svg></button><span class="bubble" aria-hidden="true">no writes</span></div>
+    <div class="critter at-end"><button class="animal" type="button" aria-label="Pet the owl" hidden><svg class="pet" viewBox="0 0 16 16" aria-hidden="true"><path class="pet-fill" d="M3 1h1v1h-1zM12 1h1v1h-1zM3 2h10v1h-10zM3 3h1v1h-1zM7 3h2v1h-2zM12 3h1v1h-1zM3 4h1v1h-1zM7 4h2v1h-2zM12 4h1v1h-1zM3 5h1v1h-1zM7 5h2v1h-2zM12 5h1v1h-1zM3 6h4v1h-4zM9 6h4v1h-4zM3 7h4v1h-4zM9 7h4v1h-4zM3 8h10v1h-10zM2 9h1v1h-1zM4 9h2v1h-2zM7 9h2v1h-2zM10 9h2v1h-2zM13 9h1v1h-1zM2 10h1v1h-1zM4 10h8v1h-8zM13 10h1v1h-1zM2 11h1v1h-1zM4 11h1v1h-1zM6 11h4v1h-4zM11 11h1v1h-1zM13 11h1v1h-1zM3 12h10v1h-10zM3 13h10v1h-10z"/><path d="M3 0h1v1h-1zM12 0h1v1h-1zM2 1h1v1h-1zM4 1h8v1h-8zM13 1h1v1h-1zM2 2h1v1h-1zM13 2h1v1h-1zM2 3h1v1h-1zM4 3h3v1h-3zM9 3h3v1h-3zM13 3h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM13 4h1v1h-1zM2 5h1v1h-1zM4 5h3v1h-3zM9 5h3v1h-3zM13 5h1v1h-1zM2 6h1v1h-1zM7 6h2v1h-2zM13 6h1v1h-1zM2 7h1v1h-1zM7 7h2v1h-2zM13 7h1v1h-1zM1 8h2v1h-2zM13 8h2v1h-2zM1 9h1v1h-1zM3 9h1v1h-1zM6 9h1v1h-1zM9 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM1 11h1v1h-1zM3 11h1v1h-1zM5 11h1v1h-1zM10 11h1v1h-1zM12 11h1v1h-1zM14 11h1v1h-1zM1 12h2v1h-2zM13 12h2v1h-2zM2 13h1v1h-1zM13 13h1v1h-1zM3 14h10v1h-10zM4 15h2v1h-2zM10 15h2v1h-2z"/></svg></button><span class="bubble" aria-hidden="true">sha256 ok</span></div>
+  </div>
   <div class="wrap grid">
     <p><a href="https://github.com/krrish612/plumb">krrish612/plumb</a></p>
     <ul>
