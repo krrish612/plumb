@@ -1,8 +1,12 @@
 import hashlib
+import io
+import json
 import sqlite3
 import time
+from collections.abc import Callable
 from contextlib import closing
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -22,11 +26,6 @@ def make_db(path: Path, sql: str) -> Path:
 
 def open_source(path: Path) -> SqliteSource:
     return SqliteSource(path, sha256(path))
-
-
-@pytest.fixture
-def source(sample_db: Path) -> SqliteSource:
-    return open_source(sample_db)
 
 
 # --- normal use ---
@@ -60,9 +59,7 @@ def test_describe_table_returns_columns_and_foreign_keys(source: SqliteSource) -
             {"name": "price", "type": "REAL", "nullable": True, "default": None, "primary_key": 0},
             {"name": "cover", "type": "BLOB", "nullable": True, "default": None, "primary_key": 0},
         ],
-        "foreign_keys": [
-            {"column": "author_id", "references_table": "authors", "references_column": "id"}
-        ],
+        "foreign_keys": [{"column": "author_id", "references_table": "authors", "references_column": "id"}],
     }
 
 
@@ -73,9 +70,7 @@ def test_describe_table_reports_composite_key_order_and_implicit_reference(sourc
         "borrower": 1,
         "due": 0,
     }
-    assert loans["foreign_keys"] == [
-        {"column": "book_id", "references_table": "books", "references_column": None}
-    ]
+    assert loans["foreign_keys"] == [{"column": "book_id", "references_table": "books", "references_column": None}]
 
 
 def test_describe_table_reports_defaults(source: SqliteSource) -> None:
@@ -241,7 +236,9 @@ def test_uppercase_checksum_is_accepted(sample_db: Path) -> None:
     ],
     ids=["list_tables", "describe_table", "query", "schema"],
 )
-def test_change_after_startup_is_refused_by_every_operation(source: SqliteSource, sample_db: Path, call) -> None:
+def test_change_after_startup_is_refused_by_every_operation(
+    source: SqliteSource, sample_db: Path, call: Callable[[SqliteSource], Any]
+) -> None:
     with closing(sqlite3.connect(sample_db)) as conn:
         conn.execute("UPDATE authors SET name = 'tampered' WHERE id = 1")
         conn.commit()
@@ -300,7 +297,9 @@ def test_normal_reads_create_no_files(source: SqliteSource, sample_db: Path) -> 
 # --- limits and values ---
 
 
-@pytest.mark.parametrize("sql", ["SELECT FROM WHERE", "SELECT * FROM nope", "SELECT ?", "SELECT 1\x00", "SELECT '\ud800'"])
+@pytest.mark.parametrize(
+    "sql", ["SELECT FROM WHERE", "SELECT * FROM nope", "SELECT ?", "SELECT 1\x00", "SELECT '\ud800'"]
+)
 def test_bad_sql_raises_source_error(source: SqliteSource, sql: str) -> None:
     with pytest.raises(SourceError):
         source.query(sql, 10)
@@ -346,3 +345,63 @@ def test_errors_do_not_reveal_the_path(tmp_path: Path) -> None:
     with pytest.raises(SourceError) as caught:
         SqliteSource(tmp_path / "secret-name.db", "0" * 64)
     assert "secret-name" not in str(caught.value)
+
+
+# --- the worker process ---
+
+
+def run_worker(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], db: Path, sql: str) -> Any:
+    """Run the worker's entry point in this process, as `python source.py` would."""
+    request = {"path": str(db), "sha256": sha256(db), "sql": sql, "max_rows": 1, "seconds": 30}
+    monkeypatch.setattr("sys.stdin", io.TextIOWrapper(io.BytesIO(json.dumps(request).encode())))
+    source_module._worker_main()
+    return json.loads(capsys.readouterr().out)
+
+
+def test_worker_replies_with_a_result(
+    sample_db: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sql = "SELECT name, X'00', 9e999, -9e999 FROM authors ORDER BY id DESC"
+    assert run_worker(monkeypatch, capsys, sample_db, sql) == {
+        "result": {
+            "columns": ["name", "X'00'", "9e999", "-9e999"],
+            "rows": [["紫式部", {"base64": "AA=="}, "Infinity", "-Infinity"]],
+            "row_count": 1,
+            "truncated": True,
+        }
+    }
+
+
+@pytest.mark.parametrize(
+    ("sql", "message"),
+    [
+        ("DELETE FROM authors", "not authorized"),
+        ("SELECT load_extension('x')", "not authorized"),
+        ("REINDEX authors", "did not return rows"),
+        ("SELECT hex(zeroblob(300000)), hex(zeroblob(300000))", "fewer columns"),
+    ],
+)
+def test_worker_replies_with_an_error(
+    sample_db: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], sql: str, message: str
+) -> None:
+    assert message in run_worker(monkeypatch, capsys, sample_db, sql)["error"]
+
+
+def test_worker_allows_full_text_search(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = make_db(tmp_path / "t.db", "CREATE VIRTUAL TABLE f USING fts5(x); INSERT INTO f VALUES ('hello world');")
+    reply = run_worker(monkeypatch, capsys, db, "SELECT x FROM f WHERE f MATCH 'hello'")
+    assert reply["result"]["rows"] == [["hello world"]]
+
+
+def test_worker_that_cannot_start_is_a_source_error(source: SqliteSource, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("sys.executable", "no-such-python-executable")
+    with pytest.raises(SourceError, match="could not start"):
+        source.query("SELECT 1", 1)
+
+
+def test_worker_crash_is_a_source_error(source: SqliteSource, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(source_module, "__file__", str(tmp_path / "missing.py"))
+    with pytest.raises(SourceError, match="process failed"):
+        source.query("SELECT 1", 1)
