@@ -50,3 +50,7 @@ Limitations:
 python -m pytest -q
 python scripts/smoke_stdio.py sample/sample.db
 ```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
