@@ -124,6 +124,7 @@ mark { --outset: var(--space-1); background: var(--bg-mark); }
   -webkit-tap-highlight-color: transparent;
 }
 .button[hidden] { display: none; }
+.toggle[hidden] { display: inline-block; visibility: hidden; } /* Holds its place until site.js shows it. */
 .button:focus-visible { outline-offset: var(--space-2); }
 .button::before {
   content: "";
@@ -146,17 +147,26 @@ mark { --outset: var(--space-1); background: var(--bg-mark); }
   box-shadow:
     var(--space-1) 0 var(--button-line), calc(var(--space-1) * -1) 0 var(--button-line),
     0 var(--space-1) var(--button-line), 0 calc(var(--space-1) * -1) var(--button-line);
-  transition: transform var(--press) var(--ease-out);
+  transition: transform var(--swap) var(--ease-out);
 }
-.button:active .button-face { transform: translateY(var(--space-1)); }
+.button:active .button-face { transform: translateY(var(--space-1)); transition-duration: var(--press); }
 .button-strong { --button-face: var(--button-strong-face); --button-text: var(--button-strong-text); }
 .copy .button-face { min-inline-size: var(--copy-min); }
+
+/* Two icons share one cell and cross-fade as one group. The state that hides an icon is set on the button or the page. */
+.swap { display: grid; flex: none; isolation: isolate; }
+.swap .icon { grid-area: 1 / 1; transition: opacity var(--swap) var(--ease-out), transform var(--swap) var(--ease-out); }
+.copy:not(.is-copied) .i-after, .copy.is-copied .i-before,
+:root:not([data-theme="dark"]) .toggle .i-after, [data-theme="dark"] .toggle .i-before {
+  opacity: 0;
+  transform: scale(var(--swap-scale));
+}
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-4); }
 
 @media (hover: hover) and (pointer: fine) {
   .button:hover:not(:active) .button-face { transform: translateY(calc(var(--space-1) * -1)); }
   .tab:hover { background: var(--bg-inset); color: var(--text-primary); }
-  .tab[aria-selected="true"]:hover { background: var(--bg-mark); }
+  .tab[aria-selected="true"]:hover { background: none; }
   a:not(.button):hover { text-decoration-thickness: var(--space-1); }
 }
 
@@ -194,7 +204,7 @@ mark { --outset: var(--space-1); background: var(--bg-mark); }
 
 /* MCP preview */
 .preview { position: relative; min-inline-size: 0; }
-.tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: var(--space-2); position: relative; isolation: isolate; }
 .tab {
   display: flex;
   align-items: center;
@@ -212,11 +222,26 @@ mark { --outset: var(--space-1); background: var(--bg-mark); }
   cursor: pointer;
 }
 .tab[aria-selected="true"] {
-  border-color: var(--line);
-  background: var(--bg-mark);
+  border-color: transparent;
   color: var(--text-primary);
   font-weight: var(--weight-strong);
 }
+
+/* One marker fills the first tab's cell and moves by whole cells, so it needs no measuring. */
+.tab-mark { display: none; }
+.js .tab-mark {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  display: block;
+  grid-area: 1 / 1 / 2 / 2;
+  border-block-end: var(--space-1) solid var(--line);
+  background: var(--bg-mark);
+  --next: calc(100% + var(--space-2));
+}
+.tabs[data-at="1"] .tab-mark { transform: translate(var(--next), 0); }
+.tabs[data-at="2"] .tab-mark { transform: translate(0, var(--next)); }
+.tabs[data-at="3"] .tab-mark { transform: translate(var(--next), var(--next)); }
 @media (max-width: 39.99rem) { .tab .icon { display: none; } }
 .js .panels { display: grid; }
 .js .panel { grid-area: 1 / 1; }
@@ -305,9 +330,12 @@ th:last-child, td:last-child { padding-inline-end: 0; }
 @media (max-width: 22.5rem) {
   .tabs, .item, .layer { grid-template-columns: minmax(0, 1fr); }
   .item > :not(.icon), .layer > :not(.icon) { grid-column: 1; }
-  .button .icon { display: none; }
+  .button .icon, .swap { display: none; }
   .button-face { padding-inline: var(--space-2); }
   .frame { padding: var(--space-2); }
+  .tabs[data-at="1"] .tab-mark { transform: translateY(var(--next)); }
+  .tabs[data-at="2"] .tab-mark { transform: translateY(calc(var(--next) * 2)); }
+  .tabs[data-at="3"] .tab-mark { transform: translateY(calc(var(--next) * 3)); }
   .tab { padding-inline: 0; }
   .keep { white-space: normal; }
   .toggle .button-face { min-inline-size: 0; }
@@ -338,7 +366,7 @@ th:last-child, td:last-child { padding-inline-end: 0; }
 }
 .animal[hidden] { display: none; }
 .animal:focus-visible { outline-offset: calc(var(--space-1) * -1); }
-.pet { display: block; inline-size: var(--pet); block-size: var(--pet); fill: var(--pet-ink); shape-rendering: crispEdges; transform-origin: bottom; }
+.pet { --pose: none; display: block; inline-size: var(--pet); block-size: var(--pet); fill: var(--pet-ink); shape-rendering: crispEdges; transform-origin: bottom; }
 .pet-fill { fill: var(--pet-fill); }
 .on-frame { position: absolute; inset-block-end: 100%; inset-inline-end: var(--space-4); }
 .perch { position: absolute; inset-block-end: 100%; inset-inline: 0; display: flex; justify-content: space-between; }
@@ -358,8 +386,10 @@ th:last-child, td:last-child { padding-inline-end: 0; }
   font-variant-numeric: slashed-zero;
   white-space: nowrap;
   opacity: 0;
+  transform: scale(var(--bubble-scale));
+  transform-origin: center right;
   pointer-events: none;
-  transition: opacity var(--press) var(--ease-out);
+  transition: opacity var(--press) var(--ease-out), transform var(--press) var(--ease-out);
 }
 .bubble::after {
   content: "";
@@ -370,32 +400,60 @@ th:last-child, td:last-child { padding-inline-end: 0; }
   block-size: var(--space-1);
   background: var(--line);
 }
-.at-start .bubble { inset-inline: calc(100% + var(--space-3)) auto; }
+.at-start .bubble { inset-inline: calc(100% + var(--space-3)) auto; transform-origin: center left; }
 .at-start .bubble::after { inset-inline: calc(var(--space-2) * -1) auto; }
-.is-talking .bubble { opacity: 1; }
+.is-talking .bubble { opacity: 1; transform: none; transition-duration: var(--swap); }
 
 /* Skip link */
 .skip { position: absolute; z-index: 1; inset-block-start: var(--space-2); inset-inline-start: var(--space-2); padding: var(--space-3); background: var(--bg-surface); }
 .skip:not(:focus) { clip-path: inset(50%); pointer-events: none; }
 .sr-only { position: absolute; inline-size: var(--space-1); block-size: var(--space-1); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* Motion: the preview fades in as one group, and the plumb line swings once until true. */
+/* Motion. Hover, press, swap and bubble live beside their components; everything that travels is here. */
 @media (prefers-reduced-motion: no-preference) {
-  html { scroll-behavior: smooth; }
-  .hero .preview { animation: enter var(--enter) var(--ease-out) backwards; }
-  .is-talking .pet { animation: hop var(--hop) var(--ease-out); }
+  /* Smooth scrolling follows a pointer. From the keyboard, a jump is instant. */
+  html:not(.by-keyboard) { scroll-behavior: smooth; }
+
+  /* The hero lands as one beat. The headline only moves, so it is readable from the first frame. */
+  .hero h1 { --from: var(--travel-lead); animation: rise var(--enter) var(--ease-out); }
+  .hero .lead, .hero .actions, .hero .preview { animation: enter var(--enter) var(--ease-out) backwards; }
+  .hero .lead { animation-delay: var(--beat-1); }
+  .hero .preview { --from: var(--travel-lead); animation-delay: var(--beat-1); }
+  .hero .actions { animation-delay: var(--beat-2); }
+
+  /* site.js adds .is-waiting only to groups below the screen, so without it nothing is ever hidden. */
+  .is-waiting > * { opacity: 0; }
+  .is-seen > :is(.item, .layer) { animation: enter var(--enter) var(--ease-out) backwards; }
+  .layer { --from: calc(var(--travel) * -1); }
+  .is-seen > :nth-child(2) { animation-delay: var(--beat-1); }
+  .is-seen > :nth-child(3) { animation-delay: var(--beat-2); }
+  .is-seen > :nth-child(4) { animation-delay: var(--beat-3); }
+  .is-seen > :nth-child(5) { animation-delay: var(--beat-4); }
+  .is-seen > :nth-child(6) { animation-delay: var(--beat-5); }
+
+  .tabs[data-slide] .tab-mark { transition: transform var(--slide) var(--ease-out); }
+  .pet { transition: transform var(--press) var(--ease-out); }
+  .animal:active .pet { transform: scale(var(--squash)); }
+  .is-talking .pet { animation: hop var(--hop); }
   .plumb.is-seen .swing { animation: swing var(--swing) var(--ease-swing); }
 }
 @media (prefers-reduced-motion: reduce) {
   .button-face { transition: none; }
 }
-@keyframes enter {
-  from { opacity: 0; transform: translateY(var(--space-3)); }
+@keyframes rise {
+  from { transform: translateY(var(--from, var(--travel))); }
 }
+@keyframes enter {
+  from { opacity: 0; transform: translateY(var(--from, var(--travel))); }
+}
+/* Starts from --pose, where the animal is right now, so a click in mid-air never snaps it back. */
 @keyframes hop {
-  30% { transform: translateY(calc(var(--space-3) * -1)) rotate(calc(var(--hop-angle) * -1)); }
-  60% { transform: translateY(0) rotate(var(--hop-angle)); }
-  80% { transform: translateY(calc(var(--space-1) * -1)) rotate(0); }
+  0% { transform: var(--pose); animation-timing-function: var(--ease-out); }
+  16% { transform: translateY(0) scale(var(--squash)); animation-timing-function: var(--ease-rise); }
+  44% { transform: translateY(var(--hop-height)) scale(var(--stretch)); animation-timing-function: var(--ease-fall); }
+  68% { transform: translateY(0) scale(var(--squash)); animation-timing-function: var(--ease-rise); }
+  86% { transform: translateY(0) scale(var(--settle)); animation-timing-function: var(--ease-swing); }
+  100% { transform: none; }
 }
 @keyframes swing {
   0% { transform: rotate(0); }
@@ -410,5 +468,6 @@ th:last-child, td:last-child { padding-inline-end: 0; }
 
 @media (forced-colors: active) {
   .frame, .layer, .button-face, .bubble { border: var(--space-1) solid; }
+  .js .tab-mark { display: none; }
   .tab[aria-selected="true"] { border-color: Highlight; }
 }

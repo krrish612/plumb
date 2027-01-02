@@ -1,9 +1,18 @@
 document.documentElement.classList.add("js");
 
+// Jumps glide after a pointer and are instant from the keyboard.
+addEventListener("keydown", () => document.documentElement.classList.add("by-keyboard"), true);
+addEventListener("pointerdown", () => document.documentElement.classList.remove("by-keyboard"), true);
+
 // Preview tabs: arrow keys, Home and End move between tools.
 const tabs = [...document.querySelectorAll('[role="tab"]')];
 
-function selectTab(next) {
+// The marker slides after a pointer. From the keyboard it is already there.
+const tablist = document.querySelector('[role="tablist"]');
+
+function selectTab(next, slide = false) {
+  tablist.toggleAttribute("data-slide", slide);
+  tablist.dataset.at = tabs.indexOf(next);
   for (const tab of tabs) {
     const on = tab === next;
     tab.setAttribute("aria-selected", String(on));
@@ -13,7 +22,7 @@ function selectTab(next) {
 }
 
 tabs.forEach((tab, index) => {
-  tab.addEventListener("click", () => selectTab(tab));
+  tab.addEventListener("click", (event) => selectTab(tab, event.detail > 0));
   tab.addEventListener("keydown", (event) => {
     const target = {
       ArrowRight: index + 1,
@@ -56,10 +65,12 @@ for (const button of document.querySelectorAll("[data-copy]")) {
       result = "Selected";
     }
     label.textContent = result;
+    button.classList.toggle("is-copied", result === "Copied");
     announce(result === "Copied" ? "Copied to clipboard" : "Copying is blocked. The text is selected, so copy it with your keyboard.");
     clearTimeout(timer);
     timer = setTimeout(() => {
       label.textContent = "Copy";
+      button.classList.remove("is-copied");
     }, 2000);
   });
 }
@@ -71,7 +82,6 @@ function showTheme(theme) {
   const next = theme === "dark" ? "Day" : "Night";
   document.documentElement.dataset.theme = theme;
   toggle.querySelector("[data-label]").textContent = next;
-  toggle.querySelector("use").setAttribute("href", next === "Day" ? "#i-sun" : "#i-moon");
   toggle.setAttribute("aria-label", `${next} mode`);
 }
 showTheme(document.documentElement.dataset.theme);
@@ -91,9 +101,11 @@ const critters = [...document.querySelectorAll(".critter")];
 let talk;
 for (const critter of critters) {
   const animal = critter.querySelector(".animal");
+  const pet = critter.querySelector(".pet");
   animal.hidden = false;
   animal.addEventListener("click", () => {
     clearTimeout(talk);
+    pet.style.setProperty("--pose", getComputedStyle(pet).transform); // The next hop starts here.
     for (const other of critters) other.classList.remove("is-talking");
     void critter.offsetWidth; // Restart the hop on a repeated click.
     critter.classList.add("is-talking");
@@ -102,10 +114,20 @@ for (const critter of critters) {
   });
 }
 
-// The plumb line swings once, the first time its bob is on screen.
+// Everything that waits for the reader plays once, the first time it is on screen.
+function onceSeen(target, play, margin = "0%") {
+  new IntersectionObserver((entries, observer) => {
+    if (!entries.some((entry) => entry.isIntersecting)) return;
+    play();
+    observer.disconnect();
+  }, { rootMargin: `0% 0% ${margin}` }).observe(target);
+}
+
+for (const group of document.querySelectorAll("[data-reveal]")) {
+  if (group.getBoundingClientRect().top < innerHeight) continue; // Already read: leave it alone.
+  group.classList.add("is-waiting");
+  onceSeen(group, () => group.classList.replace("is-waiting", "is-seen"), "-10%");
+}
+
 const plumb = document.querySelector(".plumb");
-new IntersectionObserver((entries, observer) => {
-  if (!entries.some((entry) => entry.isIntersecting)) return;
-  plumb.classList.add("is-seen");
-  observer.disconnect();
-}).observe(plumb.querySelector(".bob"));
+onceSeen(plumb.querySelector(".bob"), () => plumb.classList.add("is-seen"));

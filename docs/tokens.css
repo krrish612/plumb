@@ -19,6 +19,13 @@
   font-display: swap;
 }
 
+/* Same average width as Jersey 10, so headings do not rewrap when it arrives. */
+@font-face {
+  font-family: "Jersey 10 Stand-in";
+  src: local("Arial"), local("Liberation Sans");
+  size-adjust: 79.6%;
+}
+
 :root {
   color-scheme: light;
 
@@ -62,7 +69,7 @@
 
   /* Type. One Jersey 10 pixel is 75/1400 em, so sizes are whole multiples of
      1400/75 px: at the default root size its pixels land on screen pixels. */
-  --font-display: "Jersey 10", "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+  --font-display: "Jersey 10", "Jersey 10 Stand-in", "Atkinson Hyperlegible Mono", ui-monospace, monospace;
   --font-body: "Atkinson Hyperlegible Next", system-ui, sans-serif;
   --font-code: "Atkinson Hyperlegible Mono", ui-monospace, Consolas, monospace;
   --glyph: calc(1rem * 7 / 6);
@@ -143,14 +150,36 @@
   --pet: 2rem;
   --plumb-min: 8rem;
 
-  /* Motion. */
+  /* Motion: durations. Pressing is faster than letting go, and leaving is faster than arriving. */
   --press: 120ms;
+  --swap: 180ms;
+  --slide: 220ms;
   --enter: 300ms;
-  --hop: 480ms;
-  --hop-angle: 8deg;
+  --hop: 440ms;
   --swing: 2600ms;
+
+  /* Motion: stagger. The gaps shrink (45, 35, 30, 20, 15), so a group lands as one wave. */
+  --beat-1: 45ms;
+  --beat-2: 80ms;
+  --beat-3: 110ms;
+  --beat-4: 130ms;
+  --beat-5: 145ms;
+
+  /* Motion: distance and shape. */
+  --travel-lead: var(--space-3);
+  --travel: var(--space-2);
+  --swap-scale: 0.25;
+  --bubble-scale: 0.96;
+  --hop-height: calc(var(--space-3) * -1);
+  --squash: 1.14, 0.82;
+  --stretch: 0.94, 1.08;
+  --settle: 0.98, 1.03;
   --swing-angle: 7deg;
+
+  /* Motion: curves. Only a falling animal accelerates. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-rise: cubic-bezier(0.33, 1, 0.68, 1);
+  --ease-fall: cubic-bezier(0.32, 0, 0.67, 0);
   --ease-swing: cubic-bezier(0.37, 0, 0.63, 1);
 }
 
@@ -191,6 +220,14 @@
   --dither: var(--mint-25);
 }
 [data-theme="dark"] [data-tone="dark"] { --dither: var(--mint-950); }
+
+/* Less motion: swaps and bubbles still fade, but nothing changes size. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --swap-scale: 1;
+    --bubble-scale: 1;
+  }
+}
 
 @media (min-width: 40rem) {
   :root {
